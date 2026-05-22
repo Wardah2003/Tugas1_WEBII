@@ -8,12 +8,15 @@
         <div class="collapse navbar-collapse" id="navbarNav">
             <ul class="navbar-nav">
                 <li class="nav-item">
-                    <a class="nav-link active" aria-current="page" href="/admin">Dashboard</a>
+                    <a class="nav-link active" aria-current="page" href="/admin">dashboard</a>
                 </li>
                 <li class="nav-item">
-                    <a class="nav-link" href="/admin/users">Users</a>
+                    <a class="nav-link" href="/admin/users">users</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="{{ route('products.index') }}">Products</a>
                 </li>
             </ul>
         </div>
     </div>
-</nav>
+</nav>  
