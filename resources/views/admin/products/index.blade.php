@@ -1,41 +1,139 @@
-<x-app-layout>
+<x-appadmin-layout>
     <div class="container mt-4">
-        <div class="d-flex justify-content-between align-items-center mb-3">
-            <h4>List Product</h4>
-            <a href="{{ route('products.create') }}" class="btn btn-primary">Tambah Product</a>
-        </div>
 
+        {{-- Flash message --}}
         @if(session('success'))
-            <div class="alert alert-success">{{ session('success') }}</div>
+        <div class="alert alert-success">
+            {{ session('success') }}
+        </div>
         @endif
 
-        <x-card title="Data Produk" subtitle="Kelola data barang polgan mart">
-            <table class="table table-bordered">
-                <thead>
-                    <tr>
-                        <th>No</th>
-                        <th>Kode Barang</th>
-                        <th>Nama Barang</th>
-                        <th>Satuan</th>
-                        <th>Harga</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @forelse($products as $key => $product)
+        {{-- Header --}}
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <h1>Manajemen Produk</h1>
+            <button onclick="showModal('modalTambah')" class="btn btn-primary">
+                + Tambah Produk
+            </button>
+        </div>
+
+        {{-- Tabel --}}
+        <div class="card">
+            <div class="card-body">
+                <table class="table table-bordered table-hover">
+                    <thead class="table-light">
                         <tr>
-                            <td>{{ $key + 1 }}</td>
-                            <td>{{ $product->kode_barang }}</td>
+                            <th>#</th>
+                            <th>Kode Barang</th>
+                            <th>Nama Barang</th>
+                            <th>Satuan</th>
+                            <th>Harga</th>
+                            <th>Kategori</th>
+                            <th>Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @forelse($products as $i => $product)
+                        <tr>
+                            <td>{{ $i + 1 }}</td>
+                            <td><code>{{ $product->kode_barang }}</code></td>
                             <td>{{ $product->nama_barang }}</td>
-                            <td>{{ $product->satuan }}</td>
+                            <td>
+                                <span class="badge bg-info text-dark">{{ $product->satuan }}</span>
+                            </td>
                             <td>Rp {{ number_format($product->harga, 0, ',', '.') }}</td>
+                            <td>{{ $product->category?->nama_kategori ?? '-' }}</td>
+                            <td>
+                                <button onclick="openEdit({{ $product->id }}, '{{ $product->kode_barang }}', '{{ $product->nama_barang }}', '{{ $product->satuan }}', {{ $product->harga }}, {{ $product->category_id ?? 'null' }})" class="btn btn-sm btn-warning">
+                                    ✏️ Edit
+                                </button>
+                                <form method="POST" action="{{ route('admin.products.destroy', $product) }}" style="display:inline;"
+                                      onsubmit="return confirm('Yakin hapus produk ini?')">
+                                    @csrf
+                                    @method('DELETE')
+                                    <button type="submit" class="btn btn-sm btn-danger">
+                                        🗑️ Hapus
+                                    </button>
+                                </form>
+                            </td>
                         </tr>
-                    @empty
+                        @empty
                         <tr>
-                            <td colspan="5" class="text-center">Belum ada data produk.</td>
+                            <td colspan="7" class="text-center text-muted py-4">
+                                Belum ada data produk. Klik "Tambah Produk" untuk memulai.
+                            </td>
                         </tr>
-                    @endforelse
-                </tbody>
-            </table>
-        </x-card>
+                        @endforelse
+                    </tbody>
+                </table>
+            </div>
+        </div>
     </div>
-</x-app-layout>
+
+    {{-- Modal Tambah --}}
+    <div id="modalTambah" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:50;align-items:center;justify-content:center;">
+        <div style="background:white;border-radius:12px;padding:24px;width:420px;max-width:90vw;">
+            <h5 class="mb-3">📦 Tambah Produk Baru</h5>
+            <form method="POST" action="{{ route('admin.products.store') }}">
+                @csrf
+                @include('admin.products._form')
+                <div class="d-flex justify-content-end gap-2 mt-3">
+                    <button type="button" onclick="hideModal('modalTambah')" class="btn btn-secondary">Batal</button>
+                    <button type="submit" class="btn btn-primary">Simpan</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    {{-- Modal Edit --}}
+    <div id="modalEdit" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:50;align-items:center;justify-content:center;">
+        <div style="background:white;border-radius:12px;padding:24px;width:420px;max-width:90vw;">
+            <h5 class="mb-3">✏️ Edit Produk</h5>
+            <form id="formEdit" method="POST">
+                @csrf
+                @method('PUT')
+                @include('admin.products._form')
+                <div class="d-flex justify-content-end gap-2 mt-3">
+                    <button type="button" onclick="hideModal('modalEdit')" class="btn btn-secondary">Batal</button>
+                    <button type="submit" class="btn btn-primary">Perbarui</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+    function showModal(id) {
+        document.getElementById(id).style.display = 'flex';
+    }
+    function hideModal(id) {
+        document.getElementById(id).style.display = 'none';
+    }
+    function openEdit(id, kode, nama, satuan, harga, kategori_id) {
+        const form = document.getElementById('formEdit');
+        form.action = '/admin/products/' + id;
+        form.querySelector('[name=kode_barang]').value = kode;
+        form.querySelector('[name=nama_barang]').value = nama;
+        form.querySelector('[name=satuan]').value = satuan;
+        form.querySelector('[name=harga]').value = harga;
+        if(kategori_id) {
+            form.querySelector('[name=category_id]').value = kategori_id;
+        } else {
+            form.querySelector('[name=category_id]').value = '';
+        }
+        showModal('modalEdit');
+    }
+    ['modalTambah', 'modalEdit'].forEach(id => {
+        document.getElementById(id).addEventListener('click', function(e) {
+            if (e.target === this) hideModal(id);
+        });
+    });
+
+    // Validasi error jika form gagal divalidasi oleh Laravel, modal otomatis terbuka kembali
+    @if($errors->any())
+        @if(old('_method') == 'PUT')
+            showModal('modalEdit');
+        @else
+            showModal('modalTambah');
+        @endif
+    @endif
+    </script>
+</x-appadmin-layout>
